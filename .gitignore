@@ -1,0 +1,55 @@
+# ===== 操作系统 =====
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ===== 环境变量与密钥 =====
+# 只提交 .env.example，真实 .env 永远不进仓库
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.pem
+*.key
+
+# ===== Python =====
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# ===== Node / React =====
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# ===== Flutter / Dart =====
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+*.iml
+.idea/
+.vscode/
+android/.gradle/
+android/local.properties
+android/key.properties
+ios/Pods/
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Flutter/ephemeral/
+
+# ===== 本地运行产物 =====
+*.log
+logs/
+tmp/
+.tmp/

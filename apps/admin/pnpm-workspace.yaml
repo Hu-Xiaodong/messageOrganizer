@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@rollup/rollup-linux-riscv64-musl@4.69.3'
+
+# pnpm 12 默认不执行依赖的安装脚本，避免供应链风险。
+# esbuild 是 Vite 的构建引擎，需要执行安装脚本下载对应的二进制文件。

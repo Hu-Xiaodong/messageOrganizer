@@ -1,0 +1,6 @@
+# Nginx 证书目录。
+#
+# 把 Let's Encrypt / 云服务商签发的 fullchain.pem 和 privkey.pem 放在这里。
+# 证书包含私钥，属于机密文件，绝对不能提交到仓库。
+*
+!.gitignore

@@ -1,0 +1,175 @@
+# ============================================================
+# 生产环境编排
+#
+# 名词解释：
+# - Docker Compose：用一份 YAML 描述多个容器，一条命令按依赖顺序启动。
+# - 服务（service）：Compose 里的一个条目，对应一个（或一组）容器。
+#
+# 与开发编排（docker-compose.dev.yml）的区别：
+# - 开发编排只起“依赖”（数据库、Redis、邮件模拟器），应用在本机跑，方便热重载；
+# - 生产编排把应用也放进容器，并且：
+#   · 数据库和 Redis 不对外暴露端口（只有容器内部网络能访问）；
+#   · 应用用 Gunicorn 多进程启动，不再是单进程；
+#   · 加 Nginx 做 HTTPS 终止和静态文件托管；
+#   · 所有服务都有健康检查，按依赖顺序启动。
+#
+# 使用方式（在项目根目录）：
+#   copy .env.production.example .env.production
+#   # 修改 .env.production 里所有标注“必须修改”的项
+#   docker compose -f infra/docker/docker-compose.prod.yml --env-file .env.production up -d
+#
+# 注意：这份配置没有在真实云服务器上验证过，本机只能校验语法与构建。
+# ============================================================
+
+name: message-organizer
+
+services:
+  # ---------- 数据库 ----------
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?必须在 .env.production 中设置 POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?必须在 .env.production 中设置 POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?必须在 .env.production 中设置强密码}
+      TZ: UTC
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # 备份脚本的输出目录：容器里的 pg_dump 结果写到这里，宿主机上也有一份。
+      - ../backups:/backups
+    # 生产环境不映射端口到宿主机：数据库只允许同一 Docker 网络内的服务访问。
+    # 如果确实要从本机连上去排查，用 SSH 隧道，不要直接开放 5432。
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ---------- 缓存与队列 ----------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # appendonly yes：开启 AOF 持久化，Redis 重启后数据还在。
+    # maxmemory-policy allkeys-lru：内存满时淘汰最久未使用的键，避免写入直接失败。
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - "256mb"
+      - --maxmemory-policy
+      - "allkeys-lru"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # ---------- 数据库迁移 ----------
+  # 单独一个一次性容器：只在启动时执行 alembic upgrade head，跑完就退出。
+  # 为什么不在 API 启动命令里做：API 有 4 个进程，
+  # 如果每个进程都跑迁移，会同时改表结构，互相冲突。
+  migrate:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    image: message-organizer-api:latest
+    command: ["alembic", "upgrade", "head"]
+    env_file: ../../.env.production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------- API ----------
+  api:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    image: message-organizer-api:latest
+    restart: unless-stopped
+    env_file: ../../.env.production
+    environment:
+      # 覆盖成“只做 Web 服务”的模式：
+      # 后台 worker（微信轮询、AI 归类、定时任务）单独放到下面的 worker 服务里，
+      # 这样 Web 进程和后台任务互不影响：任务卡住不会拖慢接口响应。
+      WECHAT_POLLER_ENABLED: "false"
+      AI_WORKER_ENABLED: "false"
+    volumes:
+      - wechat_attachments:/app/var/wechat_attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # 不映射端口：只有 Nginx 能访问 API，避免绕过 HTTPS 直连。
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # ---------- 后台任务进程 ----------
+  # 同一个镜像，不同启动命令：只跑微信轮询 + AI 归类 + 定时任务，不对外提供 HTTP 接口。
+  # 用 uvicorn 单进程启动（不接 Gunicorn），因为：
+  # 这些任务内部已经有“分布式锁 + 游标”保证同一个任务不会被重复执行，
+  # 多进程反而要额外处理重复调度，没有必要。
+  worker:
+    image: message-organizer-api:latest
+    restart: unless-stopped
+    env_file: ../../.env.production
+    environment:
+      WECHAT_POLLER_ENABLED: "true"
+      AI_WORKER_ENABLED: "true"
+    volumes:
+      - wechat_attachments:/app/var/wechat_attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    # 用一个不对外监听的端口启动，仅为触发 FastAPI 的 lifespan（启停钩子），
+    # 钩子里会启动后台任务。绑在 127.0.0.1 上，容器网络外无法访问。
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - "127.0.0.1"
+      - --port
+      - "8001"
+
+  # ---------- 反向代理与静态文件 ----------
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      # Nginx 配置。证书目录暂时为空，配置里启用了 HTTP；
+      # 拿到证书后再打开 HTTPS 那段（文件里有说明）。
+      - ../nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../nginx/certs:/etc/nginx/certs:ro
+      # 管理后台的构建产物（pnpm build 输出的 dist 目录）挂进来做静态托管。
+      - ../../apps/admin/dist:/usr/share/nginx/html:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    name: mo-prod-postgres-data
+  redis_data:
+    name: mo-prod-redis-data
+  wechat_attachments:
+    name: mo-prod-wechat-attachments

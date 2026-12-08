@@ -1,0 +1,93 @@
+name: CI
+
+# M0 基础流水线：提交代码后自动检查三端。
+# 数据库相关集成测试需要 PostgreSQL 和 Redis，等 M1 再接入服务容器。
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  api:
+    name: API 检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: 安装依赖
+        run: uv sync
+
+      - name: 代码检查
+        run: uv run ruff check .
+
+      - name: 类型检查
+        run: uv run mypy app
+
+      - name: 单元测试
+        run: uv run pytest
+
+  admin:
+    name: 后台检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/admin/pnpm-lock.yaml
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 类型检查
+        run: pnpm typecheck
+
+      - name: 生产构建
+        run: pnpm build
+
+  mobile:
+    name: 移动端检查
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: 安装依赖
+        run: flutter pub get
+
+      - name: 静态分析
+        run: dart analyze
+
+      - name: 组件测试
+        run: flutter test

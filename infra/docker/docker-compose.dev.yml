@@ -1,0 +1,96 @@
+# ============================================================
+# 本地开发依赖
+#
+# 只启动“基础设施”，不启动 API / Worker / Poller / 前端。
+# 应用进程在本机直接跑，热重载和断点调试更快。
+#
+# 使用方式（在项目根目录）：
+#   Copy-Item .env.example .env
+#   docker compose -f infra/docker/docker-compose.dev.yml up -d
+# ============================================================
+
+name: message-organizer-dev
+
+services:
+  # PostgreSQL：关系型数据库。
+  # 存用户、设备、会话、微信消息、分类、配置、AI 运行记录、审计日志。
+  postgres:
+    image: postgres:15-alpine
+    container_name: mo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-message_organizer}
+      POSTGRES_USER: ${POSTGRES_USER:-message_organizer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-message_organizer_dev}
+      # 统一使用 UTC，避免服务器时区与客户端时区不一致。
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # pg_isready 是 PostgreSQL 自带的健康检查命令。
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-message_organizer} -d ${POSTGRES_DB:-message_organizer}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Redis：内存键值数据库。
+  # 本项目用它做配置缓存、验证码限流、微信 bot 分布式锁、Celery 任务队列。
+  redis:
+    image: redis:7-alpine
+    container_name: mo-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # MinIO：兼容 S3 协议的对象存储。
+  # 本地开发用它模拟阿里云 OSS / 腾讯云 COS，存微信附件。
+  minio:
+    image: minio/minio:latest
+    container_name: mo-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Mailpit：本地邮件服务器。
+  # 它拦截所有发往外部的邮件，在网页里查看，不会真的发到用户邮箱。
+  # 用于开发阶段接收登录验证码。
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mo-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_HTTP_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  postgres_data:
+    name: mo-postgres-data
+  redis_data:
+    name: mo-redis-data
+  minio_data:
+    name: mo-minio-data

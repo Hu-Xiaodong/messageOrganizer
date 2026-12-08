@@ -1,0 +1,27 @@
+# 构建镜像时忽略的文件。
+#
+# 作用：把本地这些文件排除在“构建上下文”之外。
+# 构建上下文（build context）= docker build 时发送给 Docker 守护进程的目录内容。
+# 上下文越小，构建越快；更重要的是，本地 .env、虚拟环境、缓存绝不能打进镜像。
+
+# 本地配置与密钥
+.env
+.env.*
+!/.env.production.example
+
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 本地运行时产生的数据
+var/
+*.db
+*.sqlite3
+
+# 开发工具与文档
+tests/
+README.md

@@ -1,0 +1,903 @@
+/* 管理后台全局样式。
+ *
+ * 设计来源：仓库根目录「管理后台-交互原型.html」。
+ * 像素级还原的关键是先把原型里的设计令牌（颜色、圆角、阴影、字号）抽成 CSS 变量，
+ * 后面所有页面只引用变量、不写死色值，改一处就能全站生效。
+ *
+ * 为什么不用 Ant Design 默认外观：原型是自定义 CSS 风格（深靛蓝主色、14px 大圆角、
+ * 极淡的卡片描边加柔和阴影），Ant Design 默认的亮蓝 #1677ff 和 8px 圆角与它差别明显。
+ * 这里保留 Ant Design 的交互能力（表格排序、日期选择、弹窗），只覆盖视觉层。
+ */
+
+:root {
+  /* 底色与层级：paper 是页面底色，surface 是卡片，nested 是卡片内部的次级容器。 */
+  --mo-paper: #f6f8fc;
+  --mo-surface: #ffffff;
+  --mo-header-wash: #e6eef9;
+  --mo-nested: #eef3fa;
+  --mo-separator: #e5eaf1;
+
+  /* 文字：ink 是正文，secondary 是说明文字。 */
+  --mo-ink: #192638;
+  --mo-secondary: #526172;
+
+  /* 主色与辅助色：accent 是主色（深靛蓝），on-accent 是主色上的文字色。 */
+  --mo-accent: #284578;
+  --mo-on-accent: #ffffff;
+  --mo-accent-soft: #e1eaf8;
+  --mo-amber: #80502b;
+  --mo-amber-soft: #f8eee4;
+  --mo-green: #24634e;
+  --mo-green-soft: #e4f3ec;
+  --mo-red: #a12b24;
+  --mo-red-soft: #fbecea;
+
+  /* 圆角与阴影：卡片 14px，移动端卡片 16–24px。 */
+  --mo-radius: 14px;
+  --mo-shadow: 0 1px 2px rgba(26, 48, 92, 0.08), 0 5px 20px rgba(26, 48, 92, 0.08);
+
+  /* 字体：原型统一使用中文黑体族，等宽字体用于编号与时间。 */
+  --mo-font: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    system-ui, sans-serif;
+  --mo-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* 顶栏与侧栏尺寸：原型顶栏 56px、侧栏 214px。 */
+  --mo-topbar-h: 56px;
+  --mo-sidebar-w: 214px;
+
+  /* Ant Design 主题变量映射：把这些值覆盖掉，Antd 组件就会跟着用原型的配色。 */
+  --ant-color-primary: var(--mo-accent);
+  --ant-border-radius: 8px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--mo-paper);
+  color: var(--mo-ink);
+  font: 14px/1.55 var(--mo-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 等宽小字：编号、时间、密钥前缀都用它，保证数字宽度一致不跳动。 */
+.mo-mono {
+  font-family: var(--mo-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===================== 整体骨架 ===================== */
+
+.mo-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.mo-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--mo-topbar-h);
+  padding: 0 20px;
+  background: var(--mo-surface);
+  border-bottom: 1px solid var(--mo-separator);
+}
+
+.mo-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mo-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--mo-accent);
+  color: var(--mo-on-accent);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.mo-env-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mo-amber-soft);
+  color: var(--mo-amber);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mo-topbar-spacer {
+  flex: 1;
+}
+
+.mo-topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--mo-secondary);
+  font-size: 12px;
+}
+
+/* 在线状态点：绿色小圆点带一圈柔光，表示“自动归类在线”。 */
+.mo-live-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mo-live-dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mo-green);
+  box-shadow: 0 0 0 3px rgba(36, 99, 78, 0.22);
+}
+
+.mo-role-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--mo-nested);
+  color: var(--mo-secondary);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.mo-avatar-chip {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--mo-accent-soft);
+  color: var(--mo-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 主体：左边固定侧栏，右边内容区。 */
+.mo-body {
+  display: grid;
+  grid-template-columns: var(--mo-sidebar-w) minmax(0, 1fr);
+  min-height: calc(100vh - var(--mo-topbar-h));
+}
+
+.mo-sidebar {
+  position: sticky;
+  top: var(--mo-topbar-h);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  height: calc(100vh - var(--mo-topbar-h));
+  padding: 12px 10px 24px;
+  background: var(--mo-surface);
+  border-right: 1px solid var(--mo-separator);
+  overflow-y: auto;
+}
+
+.mo-nav-group {
+  margin: 13px 8px 3px;
+  color: var(--mo-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.mo-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mo-ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.mo-nav-item:hover {
+  background: var(--mo-accent-soft);
+}
+
+.mo-nav-item[aria-current='page'] {
+  background: var(--mo-accent-soft);
+  color: var(--mo-accent);
+  font-weight: 650;
+}
+
+.mo-nav-glyph {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: 13px;
+  opacity: 0.9;
+  flex: none;
+}
+
+/* 菜单右侧的计数徽标：琥珀色表示待处理，红色表示风险。 */
+.mo-nav-badge {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--mo-amber-soft);
+  color: var(--mo-amber);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mo-nav-badge.is-red {
+  background: var(--mo-red-soft);
+  color: var(--mo-red);
+}
+
+.mo-main {
+  min-width: 0;
+  padding: 22px 26px 60px;
+}
+
+/* ===================== 页面头 ===================== */
+
+.mo-page-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.mo-page-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+
+.mo-page-head p {
+  max-width: 720px;
+  margin: 4px 0 0;
+  color: var(--mo-secondary);
+  font-size: 13px;
+}
+
+.mo-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ===================== 通用卡片 ===================== */
+
+.mo-card {
+  background: var(--mo-surface);
+  border: 1px solid var(--mo-separator);
+  border-radius: var(--mo-radius);
+  box-shadow: var(--mo-shadow);
+}
+
+.mo-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--mo-separator);
+}
+
+.mo-card-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.mo-card-head .mo-sub {
+  color: var(--mo-secondary);
+  font-size: 12px;
+}
+
+.mo-card-head .mo-right {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.mo-card-body {
+  padding: 16px;
+}
+
+/* ===================== 按钮 ===================== */
+
+.mo-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--mo-separator);
+  border-radius: 8px;
+  background: var(--mo-surface);
+  color: var(--mo-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.mo-btn:hover {
+  background: var(--mo-accent-soft);
+}
+
+.mo-btn-primary {
+  border-color: transparent;
+  background: var(--mo-accent);
+  color: var(--mo-on-accent);
+}
+
+.mo-btn-primary:hover {
+  background: color-mix(in srgb, var(--mo-accent) 88%, var(--mo-ink));
+}
+
+.mo-btn-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--mo-accent);
+}
+
+.mo-btn-danger {
+  border-color: color-mix(in srgb, var(--mo-red) 40%, transparent);
+  background: var(--mo-red-soft);
+  color: var(--mo-red);
+}
+
+.mo-btn-sm {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.mo-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===================== 指标卡 ===================== */
+
+.mo-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  gap: 12px;
+}
+
+.mo-kpi {
+  padding: 14px 16px;
+}
+
+.mo-kpi-label {
+  color: var(--mo-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mo-kpi-value {
+  margin-top: 6px;
+  font-size: 25px;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mo-kpi-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* 涨跌配色遵循原型：变好是绿色、变差是红色、持平用次级色。 */
+.mo-kpi-delta.is-up {
+  color: var(--mo-green);
+}
+
+.mo-kpi-delta.is-down {
+  color: var(--mo-red);
+}
+
+.mo-kpi-delta.is-flat {
+  color: var(--mo-secondary);
+}
+
+.mo-kpi-note {
+  margin-top: 6px;
+  color: var(--mo-secondary);
+  font-size: 11px;
+}
+
+/* ===================== 标签 ===================== */
+
+.mo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.mo-tag-green {
+  background: var(--mo-green-soft);
+  color: var(--mo-green);
+}
+
+.mo-tag-amber {
+  background: var(--mo-amber-soft);
+  color: var(--mo-amber);
+}
+
+.mo-tag-red {
+  background: var(--mo-red-soft);
+  color: var(--mo-red);
+}
+
+.mo-tag-gray {
+  background: var(--mo-nested);
+  color: var(--mo-secondary);
+}
+
+.mo-tag-accent {
+  background: var(--mo-accent-soft);
+  color: var(--mo-accent);
+}
+
+/* ===================== 提示条 ===================== */
+
+.mo-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: var(--mo-amber-soft);
+  color: var(--mo-amber);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mo-banner.is-info {
+  background: var(--mo-accent-soft);
+  color: var(--mo-accent);
+}
+
+.mo-banner.is-good {
+  background: var(--mo-green-soft);
+  color: var(--mo-green);
+}
+
+.mo-banner.is-danger {
+  background: var(--mo-red-soft);
+  color: var(--mo-red);
+}
+
+.mo-banner .mo-btn {
+  margin-left: auto;
+}
+
+/* ===================== 栅格 ===================== */
+
+.mo-split-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.mo-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 1080px) {
+  .mo-split-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===================== 表格 ===================== */
+
+.mo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.mo-table th {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--mo-separator);
+  color: var(--mo-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mo-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--mo-separator);
+  vertical-align: middle;
+}
+
+.mo-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.mo-table tbody tr:hover {
+  background: color-mix(in srgb, var(--mo-accent-soft) 42%, transparent);
+}
+
+.mo-table .is-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 变更日志行：五段等宽网格。
+   每一格必须自己处理溢出，否则长动作名会压到下一列的文字上（截图里出现过重叠）。 */
+.mo-log-row {
+  display: grid;
+  grid-template-columns: 104px 140px minmax(0, 1fr) 150px 72px;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--mo-separator);
+  font-size: 12px;
+}
+
+.mo-log-row > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mo-log-row:last-child {
+  border-bottom: 0;
+}
+
+.mo-log-row:hover {
+  background: color-mix(in srgb, var(--mo-accent-soft) 38%, transparent);
+}
+
+.mo-log-row.is-head {
+  color: var(--mo-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ===================== 柱状图（原型手绘版） ===================== */
+
+.mo-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 132px;
+  padding-top: 8px;
+}
+
+/* 30 天序列太密时，柱子会细到看不见；改为按日期索引均匀分布，并允许横向滚动。
+   这里是「每天一根」的柱状图，不是折线图，所以不能简单去掉间隔——那样会变成一整块色块。 */
+.mo-bars.is-dense {
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 26px;
+}
+
+.mo-bars.is-dense .mo-bar-col {
+  flex: 0 0 14px;
+  min-width: 14px;
+}
+
+.mo-bars.is-dense .mo-bar {
+  max-width: 12px;
+  border-radius: 3px 3px 1px 1px;
+}
+
+/* 日期标签太多时只显示首尾与每 7 天一个节点，避免文字互相覆盖。
+   标签旋转 45° 摆放：30 天的横排标签无论怎么抽稀都会互相压住，
+   原型也是倚靠日期轴倾斜排版。 */
+.mo-bars.is-dense .mo-bar-x {
+  font-size: 9px;
+  height: 26px;
+  white-space: nowrap;
+  transform: rotate(-45deg);
+  transform-origin: top right;
+}
+
+.mo-bar-col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  height: 100%;
+}
+
+.mo-bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 5px 5px 2px 2px;
+  background: color-mix(in srgb, var(--mo-accent) 78%, var(--mo-surface));
+  transition: height 240ms ease;
+}
+
+.mo-bar.is-alt {
+  background: color-mix(in srgb, var(--mo-amber) 72%, var(--mo-surface));
+}
+
+.mo-bar-x {
+  color: var(--mo-secondary);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.mo-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--mo-secondary);
+  font-size: 11px;
+}
+
+.mo-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mo-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* ===================== 热力表 ===================== */
+
+.mo-heat {
+  /* 不写 width: 100%：表格按内容宽度排布，容器负责横向滚动。
+     一旦写成 100%，浏览器会把表格硬撑到容器宽度，
+     分类少的时候每一格会被拉成半根屏幕那么长。 */
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 11px;
+  table-layout: auto;
+}
+
+.mo-heat th {
+  padding: 4px 6px;
+  border: 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mo-secondary);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 行标签列固定 84px，分类列均分。
+   为什么要给每一列都写宽度：表格用 table-layout: fixed 时，
+   没有显式宽度的列会“吃掉”剩余空间，而空格子没有内容、有数字的格子内容多，
+   结果就是一行里某个格子被拉得很长。下面按“首列固定 + 其余列等分”处理。 */
+.mo-heat th:first-child,
+.mo-heat td:first-child {
+  width: 84px;
+}
+
+.mo-heat td:not(:first-child),
+.mo-heat th:not(:first-child) {
+  /* 分类列给一个下限宽度，同时允许在分类很多时横向滚动。
+     不加下限时，只有 2 个分类的情况下两列会各占半屏，
+     格子被拉成 400px 长的灰条，看起来完全不像“热力格子”。 */
+  min-width: 92px;
+  max-width: 180px;
+}
+
+.mo-heat td {
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 6px;
+  font-weight: 650;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* 没有数据的格子给一层极浅底色，让网格结构可见，而不是几条孤立色块。 */
+.mo-heat td.is-empty {
+  background: color-mix(in srgb, var(--mo-nested) 62%, transparent);
+  color: var(--mo-secondary);
+  font-weight: 500;
+}
+
+.mo-heat td:hover {
+  outline: 2px solid var(--mo-accent);
+}
+
+.mo-heat .is-rowlabel {
+  color: var(--mo-secondary);
+  font-weight: 600;
+  text-align: right;
+  cursor: default;
+}
+
+.mo-heat .is-rowlabel:hover {
+  outline: 0;
+}
+
+/* ===================== 表单 ===================== */
+
+.mo-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 16px;
+}
+
+.mo-form-field label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--mo-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mo-form-field input,
+.mo-form-field select,
+.mo-form-field textarea {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--mo-separator);
+  border-radius: 8px;
+  background: var(--mo-paper);
+  color: var(--mo-ink);
+  font: inherit;
+}
+
+.mo-hint {
+  margin-top: 4px;
+  color: var(--mo-secondary);
+  font-size: 11px;
+}
+
+/* ===================== 空状态 ===================== */
+
+.mo-empty {
+  padding: 18px;
+  border: 1px dashed var(--mo-separator);
+  border-radius: 10px;
+  color: var(--mo-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ===================== 登录页 ===================== */
+
+.mo-login-wrap {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 30% 20%, var(--mo-header-wash), var(--mo-paper) 60%);
+}
+
+.mo-login-card {
+  width: min(400px, calc(100vw - 32px));
+  padding: 30px 28px;
+  background: var(--mo-surface);
+  border: 1px solid var(--mo-separator);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(26, 48, 92, 0.13);
+}
+
+.mo-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 17px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+
+.mo-login-sub {
+  margin: 0 0 20px;
+  color: var(--mo-secondary);
+  font-size: 12px;
+}
+
+.mo-login-field {
+  margin-bottom: 13px;
+}
+
+.mo-login-field label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--mo-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mo-login-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--mo-separator);
+  border-radius: 9px;
+  background: var(--mo-paper);
+  color: var(--mo-ink);
+  font: inherit;
+}
+
+.mo-login-btn {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--mo-accent);
+  color: var(--mo-on-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 680;
+  cursor: pointer;
+}
+
+.mo-login-btn:hover {
+  background: color-mix(in srgb, var(--mo-accent) 88%, var(--mo-ink));
+}
+
+.mo-login-note {
+  margin-top: 14px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--mo-amber-soft);
+  color: var(--mo-amber);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.mo-login-err {
+  min-height: 18px;
+  margin-top: 8px;
+  color: var(--mo-red);
+  font-size: 12px;
+  font-weight: 600;
+}

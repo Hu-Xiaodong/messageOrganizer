@@ -1,0 +1,6 @@
+# 备份输出目录。
+#
+# 里面是数据库导出的 .sql.gz 文件，包含全部用户数据，绝对不能提交到仓库。
+# 生产环境这个目录还会被挂载进 postgres 容器（见 docker-compose.prod.yml）。
+*
+!.gitignore
