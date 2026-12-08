@@ -12,6 +12,13 @@ Desktop.ini
 *.pem
 *.key
 
+# ===== 需求文档与原型（仅本地保留，不提交） =====
+docs/
+个人文档助手-交互原型.html
+个人文档助手-消息归类与阅读-PRD.md
+管理后台-交互原型.html
+管理后台-产品需求文档-PRD.md
+
 # ===== Python =====
 .venv/
 __pycache__/
